@@ -1,5 +1,8 @@
 @font-face{font-family:Inter;src:url(assets/inter.woff2) format("woff2");font-weight:100 900;font-display:swap}
 *{box-sizing:border-box}
+@media not (forced-colors:active){
+  ::selection{background-color:#505050;color:#fff;text-shadow:none}
+}
 html{scroll-behavior:smooth;color-scheme:dark;--page:#070707;--line:#262626;--muted:#aaa}
 body{margin:0;background:var(--page);color:#f8f8f8;font:16px/1.56 Inter,"Segoe UI",sans-serif;letter-spacing:-.02em}
 button,input{font:inherit;color:inherit;cursor:pointer;letter-spacing:inherit}
