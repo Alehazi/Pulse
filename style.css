@@ -46,19 +46,9 @@ p{color:var(--muted);text-wrap:pretty}
 .meta b{font-weight:500;color:#666}
 
 
-.mesh{
-  --unit:40px;
-  position:absolute;left:0;top:0;width:600px;height:600px;
-  pointer-events:none;opacity:0;transition:opacity .38s ease-out;
-  background-image:radial-gradient(circle at center,#fff9 0 .95px,transparent 1.3px),
-    linear-gradient(to right,#fff3 1px,transparent 1px),
-    linear-gradient(to bottom,#fff3 1px,transparent 1px);
-  background-size:var(--unit) var(--unit);
-  background-position:calc(var(--x) + 20.5px) calc(var(--y) + 20.5px),var(--x) var(--y),var(--x) var(--y);
-  mask-image:radial-gradient(closest-side,#000 0%,#000b 38%,#0003 72%,transparent 100%);
-}
-.mesh.lit{opacity:1;transition-duration:.18s}
-.mesh.lit.under-copy{opacity:.46}
+.mesh{inset:0 auto auto 0;opacity:0;transition:opacity .3s ease-out}
+.mesh.lit{opacity:1;transition-duration:.14s}
+.mesh.lit.under-copy{opacity:.38}
 .intro p,.meta,.version{text-shadow:0 1px 3px #070707,0 0 7px #070707}
 .paused .art img{animation-play-state:paused}
 section:not(#hero),footer{border-top:1px solid var(--line)}

@@ -6,17 +6,45 @@ let width, height, frame, start = 0, time = 0, visible = true;
 const mesh = $('.mesh');
 const spot = {x:0,y:0,tx:0,ty:0,inside:false,light:0};
 let gridFrame=0, previous=0;
-// Translate the mask but counter-scroll the pattern so each line stays anchored.
+// Redraw only the patch around the pointer. The outer dots stay on a fixed lattice.
+const dots = mesh.getContext('2d');
+const radius = 208, pitch = 23;
+const side = 2*radius;
+let pixelRatio = 1;
+function drawDots() {
+  const left = Math.round(spot.x)-radius, top = Math.round(spot.y)-radius;
+  mesh.style.transform = 'translate3d('+left+'px,'+top+'px,0)';
+  dots.clearRect(0,0,mesh.width,mesh.height);
+  dots.fillStyle = '#fff';
+  const bend = !motion.matches;
+  const x0 = Math.ceil(left/pitch)*pitch, y0 = Math.ceil(top/pitch)*pitch;
+  for (let y=y0; y<top+side; y+=pitch) {
+    for (let x=x0; x<left+side; x+=pitch) {
+      const dx=x-spot.x, dy=y-spot.y;
+      const d2=dx*dx+dy*dy;
+      if (d2 >= radius*radius) continue;
+      const fade = (1-d2/(radius*radius))**2;
+      const focus = Math.exp(-d2/4200);
+      const core = Math.exp(-d2/190);
+      // A shallow outward bow opens space for the bright central diamond.
+      const offset = bend ? .31*focus : 0;
+      const size = 1.8 + 2.5*focus + 3.4*core;
+      const angle = bend ? Math.PI*.25*focus : 0;
+      const c = pixelRatio*Math.cos(angle), s = pixelRatio*Math.sin(angle);
+      dots.globalAlpha = fade*(.22+.52*focus+.26*core);
+      dots.setTransform(c,s,-s,c,(x-left+dx*offset)*pixelRatio,(y-top+dy*offset)*pixelRatio);
+      dots.fillRect(-size/2,-size/2,size,size);
+    }
+  }
+  dots.resetTransform();
+}
 function follow(stamp) {
   const dt = Math.min(80,stamp-previous);
-  const k = motion.matches ? 1 : 1-Math.exp(-dt/44);
+  const k = motion.matches ? 1 : 1-Math.exp(-dt/29);
   previous = stamp;
   spot.x += (spot.tx-spot.x)*k;
   spot.y += (spot.ty-spot.y)*k;
-  const x = Math.round(spot.x)-300, y = Math.round(spot.y)-300;
-  mesh.style.transform = 'translate3d('+x+'px,'+y+'px,0)';
-  mesh.style.setProperty('--x',(-x%40)+'px');
-  mesh.style.setProperty('--y',(-y%40)+'px');
+  drawDots();
   gridFrame = Math.abs(spot.tx-spot.x)+Math.abs(spot.ty-spot.y)>.2 ? requestAnimationFrame(follow) : 0;
 }
 function clearHover() {
@@ -30,6 +58,10 @@ function size() {
   width = hero.clientWidth;
   height = hero.clientHeight;
   const resolution = Math.min(2, devicePixelRatio);
+  mesh.style.width = mesh.style.height = side+'px';
+  mesh.width = mesh.height = Math.round(side*resolution);
+  pixelRatio = mesh.width/side;
+  if (spot.inside) drawDots();
   canvas.width = width * resolution;
   canvas.height = height * resolution;
   ctx.setTransform(resolution,0,0,resolution,0,0);
@@ -56,11 +88,11 @@ function draw() {
       const light = .13 + .68 * Math.pow(.5 + .5*Math.sin(1.5*a+v*5-t*1.8),3);
       const s = (.92 + light * 1.35) * (.8+v*.35);
       ctx.globalAlpha = light*fade*(.22+.78*Math.sin(Math.PI*v));
-      // Lift and brighten the ribbon where it crosses the revealed grid.
+      // Dim the wave under the pointer so its finer dots give way to the squares.
       const dx = x-spot.x, dy = y-spot.y;
-      const influence = spot.light * Math.max(0,1-(dx*dx+dy*dy)/60000)**2;
-      ctx.globalAlpha = Math.min(1,ctx.globalAlpha + influence*.36*fade);
-      ctx.fillRect(x+v*4, y-influence*18, s, s);
+      const influence = spot.light * Math.max(0,1-(dx*dx+dy*dy)/26000)**2;
+      ctx.globalAlpha *= 1-influence*.93;
+      ctx.fillRect(x+v*4, y-influence*8, s, s);
     }
   }
   ctx.globalAlpha = 1;
@@ -91,10 +123,10 @@ function sync() {
 new ResizeObserver(size).observe(hero);
 new IntersectionObserver(([entry])=>{visible = entry.isIntersecting;sync()}).observe(hero);
 document.addEventListener('visibilitychange',sync);
-motion.addEventListener('change',sync);
+motion.addEventListener('change',()=>{sync();if(spot.inside)drawDots()});
 function hover(e) {
   if(e.pointerType==='touch') return;
-  mesh.classList.toggle('under-copy',!!e.target.closest('.intro'));
+  mesh.classList.toggle('under-copy',!!e.target.closest('.intro p,.meta,.actions,.title'));
   const bounds=hero.getBoundingClientRect();
   spot.tx=e.clientX-bounds.left;
   spot.ty=e.clientY-bounds.top;
