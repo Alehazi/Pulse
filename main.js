@@ -151,6 +151,6 @@ fetch('https://api.github.com/repos/Alehazi/Pulse/releases/latest',{credentials:
    const asset=release?.assets?.find(a=>a.name==='Pulse.exe');
    if(asset && /^v[0-9.]+$/.test(release.tag_name)) {
      $('.version span').textContent=release.tag_name;
-     $('.meta span').textContent=Math.round(asset.size/1024)+' KB';
+     $('.meta span').textContent=Math.round(asset.size/1024)+' KiB';
    }
  }).catch(()=>{});
