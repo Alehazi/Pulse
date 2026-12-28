@@ -22,7 +22,7 @@ nav a,footer a:not(.brand,.btn){color:#bbb}
 nav a:hover,footer a:not(.brand,.btn):hover{color:white}
 .git{border-left:1px solid #343434;padding-left:31px;color:#eee}
 .git svg:last-child,footer a:nth-child(2) svg{width:15px;height:15px}
-#hero,#demo{
+#hero{
   position:relative;overflow:hidden;
   /* A tiny static tile keeps the field visible without an idle redraw loop. */
   background:var(--page) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='23' height='23'%3E%3Cpath fill='%23212121' d='M0 0h2v2H0z'/%3E%3C/svg%3E") -1px -1px;
@@ -61,8 +61,8 @@ p{color:var(--muted);text-wrap:pretty}
 section:not(#hero),footer{border-top:1px solid var(--line)}
 section:not(#hero) .wrap{padding:106px 0}
 .split{display:grid;position:relative;grid-template-columns:1.12fr 1fr;align-items:center;gap:9%}
+#demo{background:var(--page)}
 #demo .wrap{min-height:660px}
-#demo .ribbon{width:65%;max-width:calc(50% + 210px);mask-image:linear-gradient(to right,#000 0%,#000 54%,transparent 90%)}
 .modes{grid-column:2;grid-row:1;max-width:454px}
 .modes h2{font-weight:610}
 h2{font-size:clamp(40px,4vw,56px);line-height:1.12;font-weight:560;letter-spacing:-.065em}
@@ -126,7 +126,6 @@ input::-moz-range-thumb{width:7px;height:32px;border-radius:4px;background:white
 .ticks span:nth-child(3){left:49.495%}
 .ticks span:nth-child(4){left:74.747%}
 .ticks span:last-child{right:0;transform:none}
-.scope{background:radial-gradient(circle,#373737 .9px,transparent 1.2px) center/11px 11px}
 .scope div{position:absolute;width:22px;left:calc(50% - 11px);top:calc(50% - 11px);height:22px}
 .scope .path[hidden]{display:none}
 .scope .path{width:240px;height:56px;position:absolute;left:calc(50% - 120px);top:5px;color:#777;stroke-width:1.25}
@@ -167,7 +166,7 @@ section:not(#hero) .wrap{padding:66px 0}.split,#faq .wrap{display:flex;flex-dire
 .modes button{padding:14px 0}
 .modes button:last-child{border-bottom:none}
 .modes button+button{margin-top:-26px}
-#demo .ribbon{width:100%;max-width:none;height:560px;top:130px;mask-image:linear-gradient(transparent,#000 25%,#000 75%,transparent)}.grid{margin-top:40px}footer .wrap{flex-wrap:wrap;gap:24px}
+.grid{margin-top:40px}footer .wrap{flex-wrap:wrap;gap:24px}
 }
 @media(max-width:560px){
 nav{gap:16px;font-size:13px}.git{border:0;padding:4px}.git span,.git svg:last-child{display:none}.brand{font-size:20px;gap:6px}.brand svg{width:23px;height:23px}

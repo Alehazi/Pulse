@@ -149,34 +149,6 @@ hero.onpointerleave = hero.onpointercancel = clearHover;
 window.addEventListener('blur',clearHover);
 size();sync();
 
-// A second fold of the dotted wave behind the interactive preview.
-// Paint only at layout changes and while the five-second demo runs.
-const ribbon = $('.ribbon'), ribbonCtx = ribbon.getContext('2d');
-let ribbonWidth, ribbonHeight;
-function paintRibbon(phase=0) {
-  const w=ribbonWidth,h=ribbonHeight,c=ribbonCtx;
-  c.clearRect(0,0,w,h);
-  c.fillStyle='#fff';
-  for(let x=0;x<w;x+=7) {
-    const u=x/w, theta=u*6.4+phase;
-    for(let j=0;j<39;j++) {
-      const v=j/38;
-      const y=h*(.5+.17*Math.cos(theta+v*2.2-1.8)+.34*(v-.5)+.055*Math.sin(theta*1.6-v*2));
-      const shine=(.5+.5*Math.sin(v*6+theta))**3;
-      const r=.95+shine;
-      c.globalAlpha=(.1+.5*shine)*Math.sin(Math.PI*v);
-      c.fillRect(x,y,r,r);
-    }
-  }
-}
-new ResizeObserver(()=>{
-  const ratio=Math.min(2,devicePixelRatio);
-  ribbonWidth=ribbon.clientWidth;ribbonHeight=ribbon.clientHeight;
-  ribbon.width=ribbonWidth*ratio;ribbon.height=ribbonHeight*ratio;
-  ribbonCtx.setTransform(ratio,0,0,ratio,0,0);
-  paintRibbon();
-}).observe(ribbon);
-
 const pace = $('#pace'), run = $('#run'), label = $('.reading span');
 const panel = $('.panel'), statusLabel = $('.bar>span'), adjust = $('.adjust');
 const marks=Array.from({length:49},(_,i)=>{
@@ -206,7 +178,6 @@ function preview() {
 function stop() {
   cancelAnimationFrame(timer);timer=null;
   panel.classList.remove('running');
-  if(ribbonWidth) paintRibbon();
   run.setAttribute('aria-pressed','false');
   $('#run span').textContent = 'Start demo';
   $('#run use').setAttribute('href','#play');
@@ -235,7 +206,6 @@ run.onclick = () => {
   $('#run span').textContent = 'Stop demo';
   $('#run use').setAttribute('href','#stop');
   since = performance.now();
-  let lastPaint=0;
   let lastTenth=-1;
   function update(now) {
     const t=Math.min(5,Math.max(0,(now-since)/1000));
@@ -251,10 +221,6 @@ run.onclick = () => {
       const count=Math.floor(t*(mode?1000:+pace.value));
       if($('output').value!==String(count)) $('output').value=count;
       if(mode && !motion.matches) $('.scope div').style.transform='scale('+(.85+.15*Math.cos(t*25))+')';
-    }
-    if(!motion.matches && (now-lastPaint>32 || t===5)) {
-      paintRibbon(t*Math.PI*2/5);
-      lastPaint=now;
     }
     if(t<5) {
       timer=requestAnimationFrame(update);
