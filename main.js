@@ -149,18 +149,64 @@ hero.onpointerleave = hero.onpointercancel = clearHover;
 window.addEventListener('blur',clearHover);
 size();sync();
 
+// A second fold of the dotted wave behind the interactive preview.
+// Paint only at layout changes and while the five-second demo runs.
+const ribbon = $('.ribbon'), ribbonCtx = ribbon.getContext('2d');
+let ribbonWidth, ribbonHeight;
+function paintRibbon(phase=0) {
+  const w=ribbonWidth,h=ribbonHeight,c=ribbonCtx;
+  c.clearRect(0,0,w,h);
+  c.fillStyle='#fff';
+  for(let x=0;x<w;x+=7) {
+    const u=x/w, theta=u*6.4+phase;
+    for(let j=0;j<39;j++) {
+      const v=j/38;
+      const y=h*(.5+.17*Math.cos(theta+v*2.2-1.8)+.34*(v-.5)+.055*Math.sin(theta*1.6-v*2));
+      const shine=(.5+.5*Math.sin(v*6+theta))**3;
+      const r=.95+shine;
+      c.globalAlpha=(.1+.5*shine)*Math.sin(Math.PI*v);
+      c.fillRect(x,y,r,r);
+    }
+  }
+}
+new ResizeObserver(()=>{
+  const ratio=Math.min(2,devicePixelRatio);
+  ribbonWidth=ribbon.clientWidth;ribbonHeight=ribbon.clientHeight;
+  ribbon.width=ribbonWidth*ratio;ribbon.height=ribbonHeight*ratio;
+  ribbonCtx.setTransform(ratio,0,0,ratio,0,0);
+  paintRibbon();
+}).observe(ribbon);
+
 const pace = $('#pace'), run = $('#run'), label = $('.reading span');
+const panel = $('.panel'), statusLabel = $('.bar>span'), adjust = $('.adjust');
+const marks=Array.from({length:49},(_,i)=>{
+  const mark=document.createElement('i');
+  if(i%12===0) mark.className='major';
+  $('.ruler').append(mark);
+  return mark;
+});
+const [lower,raise]=adjust.querySelectorAll('button');
+lower.onclick=()=>{pace.stepDown();stop()};
+raise.onclick=()=>{pace.stepUp();stop()};
 let mode=0, timer, since;
 function preview() {
-  $('output').value = [pace.value,'Max','AFK'][mode];
-  label.textContent = ['Clicks per second','No ceiling','Cursor wave'][mode];
+  $('output').value = [pace.value,'∞','AFK'][mode];
+  label.textContent = ['CPS','No CPS ceiling','Cursor wave'][mode];
   $('.track').hidden = mode!==0;
   $('.scope').hidden = mode===0;
   $('.scope div').style.transform = '';
-  pace.style.setProperty('--v',100*(pace.value-1)/99+'%');
+  $('.scope .path').style.display=mode===2?'':'none';
+  adjust.hidden=mode!==0;
+  lower.disabled=pace.value==='1';
+  raise.disabled=pace.value==='100';
+  pace.setAttribute('aria-valuetext',pace.value+' clicks per second');
+  marks.forEach((mark,i)=>mark.classList.toggle('filled', i/48<=(pace.value-1)/99));
+  statusLabel.textContent='5s simulation';
 }
 function stop() {
-  clearInterval(timer);timer = null;
+  cancelAnimationFrame(timer);timer=null;
+  panel.classList.remove('running');
+  if(ribbonWidth) paintRibbon();
   run.setAttribute('aria-pressed','false');
   $('#run span').textContent = 'Start demo';
   $('#run use').setAttribute('href','#play');
@@ -174,33 +220,53 @@ document.querySelectorAll('[data-mode]').forEach(button => {
     stop();
   };
 });
-pace.oninput = stop;
+pace.oninput=()=>timer?stop():resetResult();
+function resetResult(){
+  $('#run span').textContent='Start demo';
+  preview();
+}
+preview();
 run.onclick = () => {
   if(timer) {stop();return}
+  adjust.hidden=true;
+  label.textContent=mode===2?'Moving cursor':'Simulated clicks';
+  panel.classList.add('running');
   run.setAttribute('aria-pressed','true');
   $('#run span').textContent = 'Stop demo';
-  $('#run use').setAttribute('href','#pause');
+  $('#run use').setAttribute('href','#stop');
   since = performance.now();
-  function update() {
-    const t = Math.min(5,(performance.now()-since)/1000);
+  let lastPaint=0;
+  let lastTenth=-1;
+  function update(now) {
+    const t=Math.min(5,Math.max(0,(now-since)/1000));
+    const tenth=Math.ceil((5-t)*10);
+    if(tenth!==lastTenth) {
+      lastTenth=tenth;
+      statusLabel.textContent=t===5?'Demo complete':(tenth/10).toFixed(1)+'s left';
+    }
     if(mode===2) {
-      label.textContent = t===5?'Wave complete':'Moving cursor';
-      if(!motion.matches) $('.scope div').style.transform='translate('+Math.sin(t*Math.PI*.8)*96+'px,'+Math.sin(t*Math.PI*1.6)*12+'px)';
+      if(t===5) label.textContent='Wave complete';
+      if(!motion.matches) $('.scope div').style.transform='translate('+Math.sin(t*Math.PI*.8)*96+'px,'+Math.sin(t*Math.PI*1.6)*20+'px)';
     } else {
-      const count = Math.floor(t*(mode?1000:+pace.value));
-      $('output').value = count;
-      label.textContent = 'Simulated clicks';
+      const count=Math.floor(t*(mode?1000:+pace.value));
+      if($('output').value!==String(count)) $('output').value=count;
       if(mode && !motion.matches) $('.scope div').style.transform='scale('+(.85+.15*Math.cos(t*25))+')';
     }
-    if(t===5) {
-      clearInterval(timer);timer=null;
+    if(!motion.matches && (now-lastPaint>32 || t===5)) {
+      paintRibbon(t*Math.PI*2/5);
+      lastPaint=now;
+    }
+    if(t<5) {
+      timer=requestAnimationFrame(update);
+    } else {
+      timer=null;
+      panel.classList.remove('running');
       $('#run span').textContent='Replay demo';
       $('#run use').setAttribute('href','#play');
       run.setAttribute('aria-pressed','false');
     }
   }
-  timer=setInterval(update,mode===2&&!motion.matches?16:50);
-  update();
+  timer=requestAnimationFrame(update);
 };
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&timer)stop()});
 
