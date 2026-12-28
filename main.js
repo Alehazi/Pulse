@@ -3,7 +3,29 @@ const motion = matchMedia('(prefers-reduced-motion: reduce)');
 const hero = $('#hero'), art = $('.art'), canvas = $('canvas');
 const ctx = canvas.getContext('2d');
 let width, height, frame, start = 0, time = 0, visible = true;
-let paused = motion.matches, ripple = null;
+const mesh = $('.mesh');
+const spot = {x:0,y:0,tx:0,ty:0,inside:false,light:0};
+let gridFrame=0, previous=0;
+// Translate the mask but counter-scroll the pattern so each line stays anchored.
+function follow(stamp) {
+  const dt = Math.min(80,stamp-previous);
+  const k = motion.matches ? 1 : 1-Math.exp(-dt/44);
+  previous = stamp;
+  spot.x += (spot.tx-spot.x)*k;
+  spot.y += (spot.ty-spot.y)*k;
+  const x = Math.round(spot.x)-300, y = Math.round(spot.y)-300;
+  mesh.style.transform = 'translate3d('+x+'px,'+y+'px,0)';
+  mesh.style.setProperty('--x',(-x%40)+'px');
+  mesh.style.setProperty('--y',(-y%40)+'px');
+  gridFrame = Math.abs(spot.tx-spot.x)+Math.abs(spot.ty-spot.y)>.2 ? requestAnimationFrame(follow) : 0;
+}
+function clearHover() {
+  cancelAnimationFrame(gridFrame);
+  gridFrame = 0;
+  spot.inside = false;
+  mesh.classList.remove('lit','under-copy');
+  art.removeAttribute('style');
+}
 function size() {
   width = hero.clientWidth;
   height = hero.clientHeight;
@@ -34,26 +56,20 @@ function draw() {
       const light = .13 + .68 * Math.pow(.5 + .5*Math.sin(1.5*a+v*5-t*1.8),3);
       const s = (.92 + light * 1.35) * (.8+v*.35);
       ctx.globalAlpha = light*fade*(.22+.78*Math.sin(Math.PI*v));
-      ctx.fillRect(x+v*4, y, s, s);
+      // Lift and brighten the ribbon where it crosses the revealed grid.
+      const dx = x-spot.x, dy = y-spot.y;
+      const influence = spot.light * Math.max(0,1-(dx*dx+dy*dy)/60000)**2;
+      ctx.globalAlpha = Math.min(1,ctx.globalAlpha + influence*.36*fade);
+      ctx.fillRect(x+v*4, y-influence*18, s, s);
     }
-  }
-  if (ripple) {
-    const r = (time-ripple.at)/860;
-    ctx.strokeStyle='#eee';
-    for(const p of [r,r-.1,r-.25]) if(p>=0 && p<1) {
-      ctx.globalAlpha = .6*(1-p)**2;
-      ctx.beginPath();
-      ctx.arc(ripple.x,ripple.y,Math.min(width,650)*.7*(1-(1-p)**2),0,Math.PI*2);
-      ctx.stroke();
-    }
-    if(r>1.25) ripple = null;
   }
   ctx.globalAlpha = 1;
 }
 function tick(now) {
   if(!start) start = now;
   const dt = now-start;
-  if(dt>=(ripple?14:32)) {
+  if(dt>=32) {
+    spot.light += (Number(spot.inside)-spot.light)*(1-Math.exp(-dt/100));
     time += Math.min(dt,80);
     start = now;
     draw();
@@ -63,30 +79,42 @@ function tick(now) {
 function sync() {
   cancelAnimationFrame(frame);
   start = 0;
-  const stop = paused || !visible || document.hidden;
+  const stop = motion.matches || !visible || document.hidden;
   hero.classList.toggle('paused',stop);
-  $('.motion').setAttribute('aria-label',paused?'Play animation':'Pause animation');
-  $('.motion use').setAttribute('href',paused?'#play':'#pause');
-  if(!stop) frame = requestAnimationFrame(tick);
+  if(stop) {
+    if (!visible || document.hidden) clearHover();
+    if (motion.matches) art.removeAttribute("style");
+    spot.light=0;
+    draw();
+  } else frame = requestAnimationFrame(tick);
 }
 new ResizeObserver(size).observe(hero);
 new IntersectionObserver(([entry])=>{visible = entry.isIntersecting;sync()}).observe(hero);
 document.addEventListener('visibilitychange',sync);
-$('.motion').onclick = () => {paused=!paused;sync()};
-motion.addEventListener('change',()=>{paused=motion.matches;sync()});
-hero.onpointermove = e => {
-  if(paused || e.pointerType!=='mouse' || motion.matches) return;
+motion.addEventListener('change',sync);
+function hover(e) {
+  if(e.pointerType==='touch') return;
+  mesh.classList.toggle('under-copy',!!e.target.closest('.intro'));
+  const bounds=hero.getBoundingClientRect();
+  spot.tx=e.clientX-bounds.left;
+  spot.ty=e.clientY-bounds.top;
+  if(!spot.inside) {
+    spot.inside=true;
+    spot.x=spot.tx;spot.y=spot.ty;
+    follow(performance.now());
+    mesh.classList.add('lit');
+  } else if(!gridFrame) {
+    previous=performance.now();
+    gridFrame=requestAnimationFrame(follow);
+  }
+  if(motion.matches) return;
   const rect = art.getBoundingClientRect();
   art.style.setProperty('--ry',Math.max(-10,Math.min(10,20*((e.clientX-rect.x)/rect.width-.5)))+'deg');
   art.style.setProperty('--rx',-12*((e.clientY-rect.y)/rect.height-.5)+'deg');
-};
-hero.onpointerleave = () => art.removeAttribute('style');
-art.onpointerdown = e => {
-  if(paused || motion.matches) return;
-  const rect=hero.getBoundingClientRect();
-  ripple = {at:time,x:e.clientX-rect.x,y:e.clientY-rect.y};
-  $('.tilt').animate([{scale:1},{scale:.92,offset:.24},{scale:1}],{duration:420,easing:'ease-out'});
-};
+}
+hero.onpointerenter = hero.onpointermove = hover;
+hero.onpointerleave = hero.onpointercancel = clearHover;
+window.addEventListener('blur',clearHover);
 size();sync();
 
 const pace = $('#pace'), run = $('#run'), label = $('.reading span');
