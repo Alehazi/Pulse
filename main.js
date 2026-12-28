@@ -154,3 +154,38 @@ fetch('https://api.github.com/repos/Alehazi/Pulse/releases/latest',{credentials:
      $('.meta span').textContent=Math.round(asset.size/1024)+' KiB';
    }
  }).catch(()=>{});
+
+const viewer = $('dialog');
+const views = Array.from(document.querySelectorAll('.gallery a'));
+let activeView = 0;
+function showView(index) {
+  activeView = (index + views.length) % views.length;
+  const current = views[activeView], shot = $('.viewer img');
+  shot.src = current.href;
+  shot.alt = current.querySelector('img').alt;
+  $('.viewer strong').textContent = current.textContent;
+  $('.viewer span').textContent = (activeView + 1) + ' / ' + views.length;
+  if(!viewer.open) viewer.showModal();
+  else if (!motion.matches) shot.animate([{opacity:.45},{opacity:1}],{duration:160});
+}
+if (typeof viewer.showModal === 'function') {
+  views.forEach((link,index) => link.onclick = e => {
+    if(e.ctrlKey || e.shiftKey || e.metaKey || e.altKey) return;
+    e.preventDefault();showView(index);
+  });
+  viewer.addEventListener('click',e=>{if(e.target===viewer)viewer.close()});
+  const [closeButton,back,forward] = viewer.querySelectorAll('button');
+  closeButton.onclick = ()=>viewer.close();
+  back.onclick = ()=>showView(activeView-1);
+  forward.onclick = ()=>showView(activeView+1);
+  viewer.onkeydown = e => {
+    if(e.key==='ArrowLeft') back.click();
+    if(e.key==='ArrowRight') forward.click();
+  };
+  let touchX;
+  viewer.ontouchstart = e => {touchX=e.touches[0].clientX};
+  viewer.ontouchend = e => {
+    const delta = e.changedTouches[0].clientX - touchX;
+    if(Math.abs(delta)>55 && !e.touches.length) showView(activeView+(delta<0?1:-1));
+  };
+}
