@@ -1,6 +1,6 @@
 const $ = selector => document.querySelector(selector);
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
-const hero = $('#hero'), art = $('.art'), canvas = $('canvas');
+const hero = $('#hero'), art = $('.art'), canvas = $('.wave');
 const ctx = canvas.getContext('2d');
 let width, height, frame, start = 0, time = 0, visible = true;
 const mesh = $('.mesh');
@@ -8,7 +8,7 @@ const spot = {x:0,y:0,tx:0,ty:0,inside:false,light:0};
 let gridFrame=0, previous=0;
 // Redraw only the patch around the pointer. The outer dots stay on a fixed lattice.
 const dots = mesh.getContext('2d');
-const radius = 208, pitch = 23;
+const radius = 208, pitch = 23; // Match the resting tile in #hero.
 const side = 2*radius;
 let pixelRatio = 1;
 function drawDots() {
